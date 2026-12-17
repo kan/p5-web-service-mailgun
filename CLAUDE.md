@@ -87,7 +87,6 @@ docker compose run --rm \
 - action の版は `.github/workflows/actions.lock` で固定している。**`uses:` の行を変えたら、repo の
   ルートで `gh actions-lock` を実行し、書き換わった workflow と lockfile を一緒にコミットする。**
   lockfile を手で編集しない。Dependabot の更新 PR は lockfile も書き換える
-- Travis CI と coveralls は廃止済み
 
 ## 運用
 
@@ -130,8 +129,7 @@ GitHub Release を作る。仕組みと落ちたときの扱いは `scripts/tagp
 - **版を手で変えない。** 版は `Mailgun.pm` の `our $VERSION` と `META.json` にあり、どちらも
   リリース PR で tagpr が上げる (`.tagpr` の `versionFile`)
 - **版は 3 つ組 (`1.0.1`、`1.1.0`) にする。** 0.x の 3 つ組は数値にすると 0.17 より小さくなり
-  (0.18.0 は 0.018000)、PAUSE の索引に載らない。tagpr での最初のリリースを 1.0.0 にし (#16、
-  最初のリリース PR に `tagpr:major`)、以後は 3 つ組のまま上げる
+  (0.18.0 は 0.018000)、PAUSE の索引に載らない。tagpr でのリリースを 1.0.0 から始めたのはこのため (#16)
 - **`scripts/tagpr/` を手で編集しない。** 変えるときは kan/tagpr-scripts を直し、
   `git subtree pull -S --prefix=scripts/tagpr https://github.com/kan/tagpr-scripts.git main --squash` で
   取り込む。同じ PR で `tagpr.yml`、`tagpr-label.yml`、`publish.yml` の `uses: kan/tagpr-scripts/...@<SHA>` を、
@@ -141,25 +139,18 @@ GitHub Release を作る。仕組みと落ちたときの扱いは `scripts/tagp
   PAUSE ID は `MIKIHOSHI`。repo のルートに `.pause` があってもコミットしない (`.gitignore` 済み)
 - `0.17` 以前のタグは Minilla が打った `v` 無しの 2 つ組。tagpr は `vX.Y.Z` しか見ないので、
   0.17 のコミット (fc9825d) に起点として `v0.17.0` を annotated で打ってある
-- **`Mailgun.pm` と `META.json` の版は、移行の PR で `0.17` から `0.17.0` に揃えてある。** tagpr は
-  前のタグの版の文字列 (`0.17.0`) を `versionFile` から探して置き換えるので、`0.17` のままだと
-  何も書き換わらない。`0.17.0` は数値にすると 0.017000 で 0.17 より小さいが、CPAN へは出さない
-  (最初のリリース PR で 1.0.0 にする)
 
-### 最初に一度だけ要る設定
+### repo の設定
 
-- 起点のタグ `v0.17.0` を push する (`.tagpr` を `master` へ入れるより前)。無いと tagpr は前の版を
-  0.0.0 と見て、版のファイルを書き換えられない
 - Settings → Actions → General の「Allow GitHub Actions to create and approve pull requests」を
-  有効にする (無いと最初の tagpr の run が 403 で落ちる)
-- Settings → Environments に `cpan` を作り、secret `PAUSE_USER` (`MIKIHOSHI`) と `PAUSE_PASSWORD` を置く
-- ラベル `tagpr:major` を作る (最初のリリース PR に付ける)
+  有効にしてある。無効になると tagpr の run が 403 で落ちる
 
 ## アーキテクチャ
 
 ### URL 組み立て
 
-- `api_url($method)` — アカウント単位のエンドポイント (`lists/*`)
+- `api_url($method)` — アカウント単位のエンドポイント (`lists/*`、`domains`、`address/validate`、`analytics/*`)。
+  v1 / v4 の扱いは下の「API の版」
 - `domain_api_url($method)` — ドメイン単位のエンドポイント (`messages`, `messages.mime`, `events`、
   templates のうち `add_template` / `delete_template(s)`)
 - `api_url(_path($self->domain, ...))` / `api_url(_path('domains', $self->domain, ...))` — ドメイン単位のうち、
@@ -285,5 +276,4 @@ Furl クライアントは `client()` で遅延生成し `_client` にキャッ�
     kan/tagpr-scripts の側で固定される
   - どちらも 504 で落ちたら `gh run rerun <run-id> --failed` で再実行する。publish の
     `Build and check` は PAUSE へ送る前に落ちるので、再実行してよい
-- 未実装 API (Domains の残り (ドメインの下の設定など) / Routes / Webhooks の v4 と account 単位 /
-  Email Validation の一括、account 単位の Templates、Metrics と Tags の全ページを辿る helper) は POD の TODO セクションに列挙されている。実装したら POD の TODO も更新する。
+- 未実装の API は POD の TODO セクションに列挙されている。実装したら POD の TODO も更新する。
