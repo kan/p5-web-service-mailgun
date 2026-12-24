@@ -35,9 +35,9 @@ jobs:
       id-token: write           # Sigstore signing certificate for the attestation
       attestations: write       # store the build provenance attestation
       artifact-metadata: write  # storage record for the attested tarball
-    # The API token of PAUSE (`PAUSE_TOKEN`; `PAUSE_USER` / `PAUSE_PASSWORD` while there is none) is in
-    # the `cpan` environment of this repository. The shared workflow reads only those three, in its
-    # `upload` job; the Mailgun secrets reach no step, so the tests that call the real API skip there (test.yml runs them).
+    # The API token of PAUSE (`PAUSE_TOKEN`) is in the `cpan` environment of this repository. The
+    # shared workflow reads only the secrets for PAUSE, in its `upload` job; the Mailgun secrets reach
+    # no step, so the tests that call the real API skip there (test.yml runs them).
     secrets: inherit
     with:
       # Build.PL of module_maker = "ModuleBuildTiny" (minil.toml); cpanfile has no configure phase
