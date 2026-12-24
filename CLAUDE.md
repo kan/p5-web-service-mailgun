@@ -78,7 +78,7 @@ docker compose run --rm \
 
 | workflow | 起動 | 内容 |
 | --- | --- | --- |
-| `test.yml` | `master` への push、PR | perl 5.44 のテスト (`test`、Docker Hub の `perl:5.44` のコンテナ、実 API を叩くのはこのジョブだけ)、宣言の最低版 5.20 のテスト (`oldest-perl`、actions-setup-perl、secret を渡さない)、`minil dist` の tarball に `scripts/` が入らないかと、`minil build` の生成物が古くないかの確認 (`dist`)、`scripts/tagpr/` と呼ぶ SHA の一致の確認 (`tagpr-subtree`) |
+| `test.yml` | `master` への push、PR | perl 5.44 のテスト (`test`、Docker Hub の `perl:5.44` のコンテナ、実 API を叩くのはこのジョブだけ)、宣言の最低版 5.24 のテスト (`oldest-perl`、actions-setup-perl、secret を渡さない)、`minil dist` の tarball に `scripts/` が入らないかと、`minil build` の生成物が古くないかの確認 (`dist`)、`scripts/tagpr/` と呼ぶ SHA の一致の確認 (`tagpr-subtree`) |
 | `verify-lockfile.yml` | `master` への push、PR | `actions.lock` の検証 |
 | `tagpr.yml` / `tagpr-label.yml` / `publish.yml` | リリース | 下の「リリース」 |
 
@@ -260,19 +260,19 @@ Furl クライアントは `client()` で遅延生成し `_client` にキャッ�
 - `Build.PL` / `META.json` も Minilla 生成物。手で編集しない。
 - 依存追加は `cpanfile` に書く (`META.json` ではなく)。
 - 版と履歴 (`CHANGELOG.md`) の扱いは上記「リリース」を参照。
-- **最低の Perl は 5.20** (kan/coveralls-perl と同じ)。モジュールの `use 5.020`、cpanfile の
-  `requires 'perl', '5.020000'`、`test.yml` の `oldest-perl` の版は一緒に変え、`minil build` で
-  `META.json` も作り直す。5.22 以降の構文や機能 (`<<>>`、`<<~` のヒアドキュメント、`isa` 演算子など) は
-  使わない。5.20 で experimental の postfix deref (`$ref->@*`) とサブルーチンのシグネチャも使わない。
-  `//`、`say`、`state`、`s///r` は使ってよい
+- **最低の Perl は 5.24** (依存の Furl が 3.17 から要求する)。モジュールの `use 5.024`、cpanfile の
+  `requires 'perl', '5.024000'`、`test.yml` の `oldest-perl` の版は一緒に変え、`minil build` で
+  `META.json` も作り直す。5.26 以降の構文や機能 (`<<~` のヒアドキュメント、`isa` 演算子など) は
+  使わない。5.24 で experimental のサブルーチンのシグネチャも使わない。
+  `//`、`say`、`state`、`s///r`、postfix deref (`$ref->@*`) は使ってよい
 - 実 API を叩くテストは、`test.yml` の `test` ジョブ 1 つでだけ走らせる。メールの送信が sandbox の
   送信上限を使うため。版を足すときも secret を渡すジョブは増やさない。間の版は、リリース後の
   CPAN Testers で確かめられる
 - **5.44 のジョブは Docker Hub の `perl:5.44` のコンテナで動かす。** actions-setup-perl は Perl を
   GitHub Releases から認証なしでダウンロードするので、GitHub が匿名のアクセスを絞ると 504 で落ちる
   (2026-11-09 の GitHub の障害)。actions-setup-perl のままなのは次の 2 つ。
-  - `oldest-perl`: 今の runner で使える `perl` のイメージは 5.26 以降だけ (5.20 は schema 1 で
-    pull できず、5.22 / 5.24 は glibc が古く actions/checkout の Node 24 が動かない)
+  - `oldest-perl`: 今の runner で使える `perl` のイメージは 5.26 以降だけ (5.24 は glibc が古く
+    actions/checkout の Node 24 が動かない)
   - `publish.yml` が呼ぶ共通の workflow の `Build and check`: 共通の workflow がコンテナを使わない
     (検査に Node も要る)。この actions-setup-perl の版は、この repo の `actions.lock` ではなく
     kan/tagpr-scripts の側で固定される

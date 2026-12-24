@@ -11,15 +11,14 @@ permissions:
   contents: read
 
 # Two Perls, as in kan/coveralls-perl: the one of the development container (Dockerfile), and the
-# oldest the module declares (`use 5.020`, `requires 'perl'` in cpanfile). The versions in between
+# oldest the module declares (`use 5.024`, `requires 'perl'` in cpanfile). The versions in between
 # are covered by CPAN Testers after each release.
 #
 # **The jobs on 5.44 run in the perl:5.44 image from Docker Hub.** actions-setup-perl downloads
 # Perl from GitHub Releases without a token, which fails with 504 whenever GitHub throttles
 # anonymous traffic (the GitHub incident of 2026-11-09). Only `oldest-perl` still uses it: the
-# perl images that work on the current runners start at 5.26 (perl:5.20 is in the schema 1
-# manifest format, which their Docker can no longer pull, and 5.22 / 5.24 have a glibc too old
-# for the Node 24 that actions/checkout runs on). When it fails with 504, re-run the failed jobs.
+# perl images that work on the current runners start at 5.26 (perl:5.24 has a glibc too old for the
+# Node 24 that actions/checkout runs on). When it fails with 504, re-run the failed jobs.
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -48,18 +47,18 @@ jobs:
 
   # The oldest Perl the module declares. With no Mailgun secrets, only the tests that need no
   # network run (t/00_compile.t, t/03_error.t, t/05_event_url.t). The dependencies are the latest
-  # releases, as `cpanm` gives a user on 5.20; if one of them drops 5.20, this fails without a
+  # releases, as `cpanm` gives a user on 5.24; if one of them drops 5.24, this fails without a
   # change here, and the oldest Perl has to be decided again.
   oldest-perl:
     runs-on: ubuntu-latest
-    name: perl 5.20
+    name: perl 5.24
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - uses: shogo82148/actions-setup-perl@v1.44.6
         with:
-          perl-version: '5.20'
+          perl-version: '5.24'
       - name: install dependencies
         run: cpanm --notest --installdeps .
       - name: run tests
