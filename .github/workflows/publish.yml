@@ -28,12 +28,16 @@ jobs:
   publish:
     # **The same tagpr-scripts commit as `tagpr.yml`, `tagpr-label.yml` and `scripts/tagpr/`.**
     # `verify-subtree.mjs` in test.yml checks this line too.
-    uses: kan/tagpr-scripts/.github/workflows/publish-cpan.yml@be6095beb0c6fe918900c5e1d38f2309e0b94268
+    uses: kan/tagpr-scripts/.github/workflows/publish-cpan.yml@1565578aea2e9f1edd6c32292d782e267e46cadf
+    # **All four are needed.** With one missing, no job starts, and the tag cannot be fixed afterwards.
     permissions:
-      contents: write  # read the repository, create the release
-    # The PAUSE credentials (`PAUSE_USER` / `PAUSE_PASSWORD`) are in the `cpan` environment of this
-    # repository. The shared workflow reads only those two, in its `upload` job; the Mailgun secrets
-    # reach no step, so the tests that call the real API skip there (test.yml runs them).
+      contents: write           # read the repository, create the release
+      id-token: write           # Sigstore signing certificate for the attestation
+      attestations: write       # store the build provenance attestation
+      artifact-metadata: write  # storage record for the attested tarball
+    # The API token of PAUSE (`PAUSE_TOKEN`; `PAUSE_USER` / `PAUSE_PASSWORD` while there is none) is in
+    # the `cpan` environment of this repository. The shared workflow reads only those three, in its
+    # `upload` job; the Mailgun secrets reach no step, so the tests that call the real API skip there (test.yml runs them).
     secrets: inherit
     with:
       # Build.PL of module_maker = "ModuleBuildTiny" (minil.toml); cpanfile has no configure phase

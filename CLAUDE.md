@@ -43,8 +43,8 @@ docker compose run --rm perl minil build                  # 生成物の作り�
 
 - **POD、`cpanfile`、`minil.toml` を変えたら、同じ PR で `minil build` を実行し、作り直された
   `README.md` / `META.json` も一緒にコミットする。** リリース PR は `META.json` の版しか変えない。
-  ここで作り直さないと、repo の `README.md` が古いまま残る。配布物の中のものは、`publish.yml` が
-  呼ぶ共通の workflow (`publish-cpan.yml`) の `minil dist` が作り直す
+  リリースの workflow も作り直さず、コミットされたものをそのまま配布する。作り直し忘れは `test.yml` の
+  `dist` ジョブが落とす (`x_contributors` は比べない)
 - `minil release` は使わない (版を上げてタグを打つのは tagpr の役目)
 
 ### テストは実 API を叩く / 認証情報は環境変数
@@ -78,7 +78,7 @@ docker compose run --rm \
 
 | workflow | 起動 | 内容 |
 | --- | --- | --- |
-| `test.yml` | `master` への push、PR | perl 5.44 のテスト (`test`、Docker Hub の `perl:5.44` のコンテナ、実 API を叩くのはこのジョブだけ)、宣言の最低版 5.20 のテスト (`oldest-perl`、actions-setup-perl、secret を渡さない)、`minil dist` の tarball に `scripts/` が入らないかの確認 (`dist`)、`scripts/tagpr/` と呼ぶ SHA の一致の確認 (`tagpr-subtree`) |
+| `test.yml` | `master` への push、PR | perl 5.44 のテスト (`test`、Docker Hub の `perl:5.44` のコンテナ、実 API を叩くのはこのジョブだけ)、宣言の最低版 5.20 のテスト (`oldest-perl`、actions-setup-perl、secret を渡さない)、`minil dist` の tarball に `scripts/` が入らないかと、`minil build` の生成物が古くないかの確認 (`dist`)、`scripts/tagpr/` と呼ぶ SHA の一致の確認 (`tagpr-subtree`) |
 | `verify-lockfile.yml` | `master` への push、PR | `actions.lock` の検証 |
 | `tagpr.yml` / `tagpr-label.yml` / `publish.yml` | リリース | 下の「リリース」 |
 
@@ -102,7 +102,8 @@ docker compose run --rm \
 GitHub Release を作る。仕組みと落ちたときの扱いは `scripts/tagpr/README.md` の「The tagpr workflow」。
 `publish.yml` は kan/tagpr-scripts の共通の workflow `publish-cpan.yml` を呼ぶだけ。ジョブの中身と
 落ちたときの扱いは `scripts/tagpr/README.md` の「The CPAN publish workflow」にある。ジョブは
-`publish / Build and check`、`publish / Upload to PAUSE`、`publish / Create the GitHub release` の 3 つ。
+`publish / Build and check`、`publish / Attest the tarball`、`publish / Upload to PAUSE`、
+`publish / Create the GitHub release` の 4 つ。
 `uses:` の SHA は `tagpr.yml` / `tagpr-label.yml` と同じく、subtree を取り込む PR で上げる。
 
 1. 変更は PR で入れる。**利用者に見える変更の PR は、`CHANGELOG.md` の `## [Unreleased]` の下に
@@ -119,8 +120,8 @@ GitHub Release を作る。仕組みと落ちたときの扱いは `scripts/tagp
      変えたいときはリリース PR に `tagpr:minor` / `tagpr:major` を付ける。`tagpr-label.yml` が
      リリース PR を draft にして作り直し、ready に戻す。ready に戻るのを待ってからマージする
 4. マージすると tagpr がタグを打ち、`publish.yml` が起動する。`Build and check` がテストして
-   tarball を作り、`Upload to PAUSE` が PAUSE へアップロードし、`Create the GitHub release` が
-   GitHub Release を作る
+   tarball を作り、`Attest the tarball` が attestation を付け、`Upload to PAUSE` が PAUSE へ
+   アップロードし、`Create the GitHub release` が tarball を添付した GitHub Release を作る
 5. PAUSE から届く索引のメールを確かめる
 
 **PAUSE へのアップロードは取り消せない。** 同じファイル名は二度と受け付けられないので、壊れた版を
@@ -135,8 +136,9 @@ GitHub Release を作る。仕組みと落ちたときの扱いは `scripts/tagp
   取り込む。同じ PR で `tagpr.yml`、`tagpr-label.yml`、`publish.yml` の `uses: kan/tagpr-scripts/...@<SHA>` を、
   squash のコミットの `git-subtree-split` の SHA へ上げる。食い違いは `test.yml` の `tagpr-subtree`
   ジョブが落とす。**この PR はマージコミットでマージする** (squash すると次の subtree pull が壊れる)
-- PAUSE の認証情報は GitHub の `cpan` environment の secret (`PAUSE_USER` / `PAUSE_PASSWORD`) にある。
-  PAUSE ID は `MIKIHOSHI`。repo のルートに `.pause` があってもコミットしない (`.gitignore` 済み)
+- PAUSE の認証情報は GitHub の `cpan` environment の secret `PAUSE_TOKEN` (PAUSE の API token。期限は
+  最長 180 日) にある。無い間は `PAUSE_USER` / `PAUSE_PASSWORD` で送られる。作り方と、期限が切れたときの
+  直し方は `scripts/tagpr/README.md` の「The CPAN publish workflow」。PAUSE ID は `MIKIHOSHI`。repo のルートに `.pause` があってもコミットしない (`.gitignore` 済み)
 - `0.17` 以前のタグは Minilla が打った `v` 無しの 2 つ組。tagpr は `vX.Y.Z` しか見ないので、
   0.17 のコミット (fc9825d) に起点として `v0.17.0` を annotated で打ってある
 
