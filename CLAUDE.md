@@ -137,7 +137,7 @@ GitHub Release を作る。仕組みと落ちたときの扱いは `scripts/tagp
   squash のコミットの `git-subtree-split` の SHA へ上げる。食い違いは `test.yml` の `tagpr-subtree`
   ジョブが落とす。**この PR はマージコミットでマージする** (squash すると次の subtree pull が壊れる)
 - PAUSE の認証情報は GitHub の `cpan` environment の secret `PAUSE_TOKEN` (PAUSE の API token。期限は
-  最長 180 日) にある。無い間は `PAUSE_USER` / `PAUSE_PASSWORD` で送られる。作り方と、期限が切れたときの
+  最長 180 日) にある。無いか期限切れだと `Upload to PAUSE` が落ちる。作り方と、期限が切れたときの
   直し方は `scripts/tagpr/README.md` の「The CPAN publish workflow」。PAUSE ID は `MIKIHOSHI`。repo のルートに `.pause` があってもコミットしない (`.gitignore` 済み)
 - `0.17` 以前のタグは Minilla が打った `v` 無しの 2 つ組。tagpr は `vX.Y.Z` しか見ないので、
   0.17 のコミット (fc9825d) に起点として `v0.17.0` を annotated で打ってある
